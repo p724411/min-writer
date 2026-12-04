@@ -1585,10 +1585,18 @@ async function syncFromCloud() {
   setSyncStatus('syncing');
   try {
     const remote = await _fbGet(`writer/${_fbKey}`);
-    if (remote && Number(remote.savedAt) > (S._savedAt || 0)) {
+    const remoteSavedAt = remote ? Number(remote.savedAt) : 0;
+    const localSavedAt = S._savedAt || 0;
+
+    if (remoteSavedAt > localSavedAt) {
+      // 클라우드가 더 최신 → 로컬 덮어쓰기
       S = JSON.parse(remote.data);
       try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
       renderAll();
+    } else if (localSavedAt > remoteSavedAt) {
+      // 로컬이 더 최신 → 클라우드에 올리기
+      await syncToCloud();
+      return;
     }
     setSyncStatus('ok');
   } catch (e) {

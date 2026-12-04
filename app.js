@@ -33,6 +33,8 @@ let _db = null;
 let _fbKey = null;
 let _unsubSnap = null;
 let _syncTimer = null;
+let _keepaliveId = null;
+let _visibilityListenerAdded = false;
 
 const $ = id => document.getElementById(id);
 
@@ -1517,7 +1519,26 @@ function initFirebase() {
     }
     _db = firebase.firestore();
     _fbKey = cfg.syncKey;
-    startRealtimeSync();
+
+    // Keepalive: re-enable network every 30s to prevent idle disconnect
+    if (_keepaliveId) clearInterval(_keepaliveId);
+    _keepaliveId = setInterval(() => { if (_db) _db.enableNetwork().catch(() => {}); }, 30000);
+
+    // Reconnect when tab becomes visible (mobile browser background kill)
+    if (!_visibilityListenerAdded) {
+      _visibilityListenerAdded = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && _db) {
+          _db.enableNetwork().then(() => startRealtimeSync()).catch(() => {});
+        }
+      });
+    }
+
+    setSyncStatus('syncing');
+    _db.enableNetwork()
+      .then(() => startRealtimeSync())
+      .catch(() => setSyncStatus('error'));
+
   } catch (e) {
     console.error('Firebase init error', e);
     setSyncStatus('error');
@@ -1526,30 +1547,35 @@ function initFirebase() {
 
 function startRealtimeSync() {
   if (_unsubSnap) { _unsubSnap(); _unsubSnap = null; }
-  setSyncStatus('syncing');
-  _unsubSnap = _db.collection('writer').doc(_fbKey).onSnapshot(doc => {
-    if (doc.exists) {
-      const remote = doc.data();
-      if ((remote.savedAt || 0) > (S._savedAt || 0)) {
-        S = JSON.parse(remote.data);
-        try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
-        renderAll();
+  _unsubSnap = _db.collection('writer').doc(_fbKey).onSnapshot(
+    { includeMetadataChanges: true },
+    doc => {
+      if (doc.metadata.fromCache) return; // 캐시 데이터 무시, 서버 응답만 처리
+      if (doc.exists) {
+        const remote = doc.data();
+        if ((remote.savedAt || 0) > (S._savedAt || 0)) {
+          S = JSON.parse(remote.data);
+          try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
+          renderAll();
+        }
+      }
+      setSyncStatus('ok');
+    },
+    err => {
+      console.error('Realtime sync error', err);
+      setSyncStatus('error');
+      if (err.code !== 'permission-denied') {
+        setTimeout(() => _db.enableNetwork().then(() => startRealtimeSync()).catch(() => {}), 15000);
       }
     }
-    setSyncStatus('ok');
-  }, err => {
-    console.error('Realtime sync error', err);
-    setSyncStatus('error');
-    if (err.code !== 'permission-denied') {
-      setTimeout(() => startRealtimeSync(), 15000);
-    }
-  });
+  );
 }
 
 async function syncToCloud() {
   if (!_db || !_fbKey) return;
   setSyncStatus('syncing');
   try {
+    await _db.enableNetwork();
     await _db.collection('writer').doc(_fbKey).set({
       data: JSON.stringify(S),
       savedAt: S._savedAt || Date.now(),
@@ -1620,6 +1646,7 @@ async function showBackupModal() {
   $('modal-confirm').textContent = '+ 지금 백업';
 
   try {
+    await _db.enableNetwork();
     const result = await _db.collection('writer').doc(_fbKey).collection('snaps')
       .orderBy('savedAt', 'desc').limit(10).get();
 
@@ -1656,6 +1683,7 @@ async function showBackupModal() {
 async function createBackup() {
   if (!_db || !_fbKey) return;
   try {
+    await _db.enableNetwork();
     const now = Date.now();
     await _db.collection('writer').doc(_fbKey).collection('snaps').doc(String(now)).set({
       data: JSON.stringify(S),
@@ -1670,6 +1698,7 @@ async function restoreBackup(snapId) {
   if (!confirm('이 백업으로 복원할까요? 현재 내용이 덮어쓰여집니다.')) return;
   hideModal();
   try {
+    await _db.enableNetwork();
     const doc = await _db.collection('writer').doc(_fbKey).collection('snaps').doc(snapId).get();
     if (!doc.exists) return;
     S = JSON.parse(doc.data().data);

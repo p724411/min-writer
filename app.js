@@ -29,11 +29,9 @@ let S = {};
 let ui = { view: 'plot', sceneId: null, docId: null, charId: null, charViewMode: 'grid' };
 let graphVB = { x: 0, y: 0, w: 300, h: 260 };
 let _charSort = null;
-let _db = null;
 let _fbKey = null;
-let _unsubSnap = null;
 let _syncTimer = null;
-let _keepaliveId = null;
+let _pollId = null;
 let _visibilityListenerAdded = false;
 
 const $ = id => document.getElementById(id);
@@ -43,7 +41,7 @@ function uid() { return Math.random().toString(36).slice(2, 9); }
 function save() {
   S._savedAt = Date.now();
   try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
-  if (_db && _fbKey) {
+  if (_fbKey) {
     clearTimeout(_syncTimer);
     _syncTimer = setTimeout(() => syncToCloud(), 3000);
   }
@@ -1510,73 +1508,93 @@ function setSyncStatus(status) {
   }
 }
 
-function initFirebase() {
-  try {
-    const cfg = JSON.parse(localStorage.getItem('fb-config') || 'null');
-    if (!cfg || !cfg.apiKey || !cfg.projectId) return;
-    if (!firebase.apps.length) {
-      firebase.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, appId: cfg.appId });
-    }
-    _db = firebase.firestore();
-    _fbKey = cfg.syncKey;
+// ---- Firestore REST helpers ----
 
-    // Keepalive: re-enable network every 30s to prevent idle disconnect
-    if (_keepaliveId) clearInterval(_keepaliveId);
-    _keepaliveId = setInterval(() => { if (_db) _db.enableNetwork().catch(() => {}); }, 30000);
-
-    // Reconnect when tab becomes visible (mobile browser background kill)
-    if (!_visibilityListenerAdded) {
-      _visibilityListenerAdded = true;
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && _db) {
-          _db.enableNetwork().then(() => startRealtimeSync()).catch(() => {});
-        }
-      });
-    }
-
-    setSyncStatus('syncing');
-    _db.enableNetwork()
-      .then(() => startRealtimeSync())
-      .catch(() => setSyncStatus('error'));
-
-  } catch (e) {
-    console.error('Firebase init error', e);
-    setSyncStatus('error');
-  }
+function _fbCfg() {
+  return JSON.parse(localStorage.getItem('fb-config') || 'null');
 }
 
-function startRealtimeSync() {
-  if (_unsubSnap) { _unsubSnap(); _unsubSnap = null; }
-  _unsubSnap = _db.collection('writer').doc(_fbKey).onSnapshot(
-    { includeMetadataChanges: true },
-    doc => {
-      if (doc.metadata.fromCache) return; // 캐시 데이터 무시, 서버 응답만 처리
-      if (doc.exists) {
-        const remote = doc.data();
-        if ((remote.savedAt || 0) > (S._savedAt || 0)) {
-          S = JSON.parse(remote.data);
-          try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
-          renderAll();
-        }
-      }
-      setSyncStatus('ok');
-    },
-    err => {
-      console.error('Realtime sync error', err);
-      setSyncStatus('error');
-      if (err.code !== 'permission-denied') {
-        setTimeout(() => _db.enableNetwork().then(() => startRealtimeSync()).catch(() => {}), 15000);
-      }
-    }
-  );
+function _fbUrl(path) {
+  const cfg = _fbCfg();
+  return `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/${path}?key=${cfg.apiKey}`;
+}
+
+function _toFields(obj) {
+  const f = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === 'string') f[k] = { stringValue: v };
+    else if (typeof v === 'number') f[k] = { integerValue: String(Math.floor(v)) };
+  }
+  return f;
+}
+
+function _fromFields(fields) {
+  if (!fields) return null;
+  const r = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if ('stringValue' in v) r[k] = v.stringValue;
+    else if ('integerValue' in v) r[k] = Number(v.integerValue);
+  }
+  return r;
+}
+
+async function _fbGet(path) {
+  const res = await fetch(_fbUrl(path));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return _fromFields((await res.json()).fields);
+}
+
+async function _fbSet(path, data) {
+  const res = await fetch(_fbUrl(path), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: _toFields(data) }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}
+
+async function _fbDelete(path) {
+  const res = await fetch(_fbUrl(path), { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+}
+
+async function _fbList(path) {
+  const res = await fetch(_fbUrl(path));
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return (json.documents || []).map(doc => ({
+    id: doc.name.split('/').pop(),
+    ...(_fromFields(doc.fields) || {}),
+  }));
+}
+
+// ---- Sync ----
+
+function initFirebase() {
+  const cfg = _fbCfg();
+  if (!cfg || !cfg.apiKey || !cfg.projectId) return;
+  _fbKey = cfg.syncKey;
+
+  syncFromCloud();
+
+  if (!_visibilityListenerAdded) {
+    _visibilityListenerAdded = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncFromCloud();
+    });
+  }
+
+  if (_pollId) clearInterval(_pollId);
+  _pollId = setInterval(() => syncFromCloud(), 60000);
 }
 
 async function syncToCloud() {
-  if (!_db || !_fbKey) return;
+  if (!_fbKey) return;
   setSyncStatus('syncing');
   try {
-    await _db.enableNetwork();
-    await _db.collection('writer').doc(_fbKey).set({
+    await _fbSet(`writer/${_fbKey}`, {
       data: JSON.stringify(S),
       savedAt: S._savedAt || Date.now(),
     });
@@ -1587,11 +1605,26 @@ async function syncToCloud() {
   }
 }
 
+async function syncFromCloud() {
+  if (!_fbKey) return;
+  setSyncStatus('syncing');
+  try {
+    const remote = await _fbGet(`writer/${_fbKey}`);
+    if (remote && Number(remote.savedAt) > (S._savedAt || 0)) {
+      S = JSON.parse(remote.data);
+      try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
+      renderAll();
+    }
+    setSyncStatus('ok');
+  } catch (e) {
+    console.error('Sync from cloud failed', e);
+    setSyncStatus('error');
+  }
+}
+
 function showSyncSettingsModal() {
-  const cfg = JSON.parse(localStorage.getItem('fb-config') || '{}');
-  const defaultKey = cfg.syncKey || (typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : uid() + uid() + uid() + uid());
+  const cfg = _fbCfg() || {};
+  const defaultKey = cfg.syncKey || (crypto.randomUUID ? crypto.randomUUID() : uid() + uid() + uid() + uid());
 
   showModal('동기화 설정 (Firebase)', `
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5">
@@ -1606,29 +1639,21 @@ function showSyncSettingsModal() {
       <input id="m-fb-proj" class="form-input" type="text" value="${escAttr(cfg.projectId || '')}" placeholder="my-novel-12345">
     </div>
     <div class="form-group">
-      <label class="form-label">appId</label>
-      <input id="m-fb-app" class="form-input" type="text" value="${escAttr(cfg.appId || '')}" placeholder="1:123456:web:abc...">
-    </div>
-    <div class="form-group">
       <label class="form-label">동기화 키 — PC와 iPad에 동일하게 입력</label>
       <div style="display:flex;gap:6px;align-items:center">
         <input id="m-fb-key" class="form-input" type="text" value="${escAttr(defaultKey)}" style="flex:1;font-family:monospace;font-size:11px">
-        <button type="button" class="btn-secondary" style="white-space:nowrap" onclick="navigator.clipboard?.writeText($('m-fb-key').value)">복사</button>
+        <button type="button" class="btn-secondary" style="white-space:nowrap" onclick="navigator.clipboard?.writeText(document.getElementById('m-fb-key').value)">복사</button>
       </div>
     </div>
     <div style="font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:4px">
-      Firestore 보안 규칙은 테스트 모드(30일 허용) 또는 아래 규칙으로 설정하세요:<br>
-      <code style="font-size:10px">allow read, write: if true;</code>
+      Firestore 보안 규칙: <code style="font-size:10px">allow read, write: if true;</code>
     </div>
   `, () => {
     const apiKey = $('m-fb-api').value.trim();
     const projectId = $('m-fb-proj').value.trim();
-    const appId = $('m-fb-app').value.trim();
     const syncKey = $('m-fb-key').value.trim();
     if (!apiKey || !projectId) return;
-    localStorage.setItem('fb-config', JSON.stringify({ apiKey, projectId, appId, syncKey }));
-    if (_unsubSnap) { _unsubSnap(); _unsubSnap = null; }
-    _db = null;
+    localStorage.setItem('fb-config', JSON.stringify({ apiKey, projectId, syncKey }));
     _fbKey = null;
     initFirebase();
   });
@@ -1637,7 +1662,7 @@ function showSyncSettingsModal() {
 // ---- Backup / Restore ----
 
 async function showBackupModal() {
-  if (!_db || !_fbKey) {
+  if (!_fbKey) {
     alert('동기화 설정 후 사용할 수 있습니다.');
     return;
   }
@@ -1646,19 +1671,18 @@ async function showBackupModal() {
   $('modal-confirm').textContent = '+ 지금 백업';
 
   try {
-    await _db.enableNetwork();
-    const result = await _db.collection('writer').doc(_fbKey).collection('snaps')
-      .orderBy('savedAt', 'desc').limit(10).get();
+    const docs = await _fbList(`writer/${_fbKey}/snaps`);
+    docs.sort((a, b) => Number(b.savedAt) - Number(a.savedAt));
 
     const body = $('modal-body');
-    if (result.empty) {
+    if (!docs.length) {
       body.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">저장된 백업이 없습니다.</div>';
       return;
     }
 
     body.innerHTML = '';
-    result.docs.forEach(doc => {
-      const date = new Date(doc.data().savedAt).toLocaleString('ko-KR');
+    docs.forEach(doc => {
+      const date = new Date(Number(doc.savedAt)).toLocaleString('ko-KR');
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)';
       row.innerHTML = `
@@ -1681,11 +1705,10 @@ async function showBackupModal() {
 }
 
 async function createBackup() {
-  if (!_db || !_fbKey) return;
+  if (!_fbKey) return;
   try {
-    await _db.enableNetwork();
     const now = Date.now();
-    await _db.collection('writer').doc(_fbKey).collection('snaps').doc(String(now)).set({
+    await _fbSet(`writer/${_fbKey}/snaps/${now}`, {
       data: JSON.stringify(S),
       savedAt: now,
     });
@@ -1698,10 +1721,9 @@ async function restoreBackup(snapId) {
   if (!confirm('이 백업으로 복원할까요? 현재 내용이 덮어쓰여집니다.')) return;
   hideModal();
   try {
-    await _db.enableNetwork();
-    const doc = await _db.collection('writer').doc(_fbKey).collection('snaps').doc(snapId).get();
-    if (!doc.exists) return;
-    S = JSON.parse(doc.data().data);
+    const remote = await _fbGet(`writer/${_fbKey}/snaps/${snapId}`);
+    if (!remote) return;
+    S = JSON.parse(remote.data);
     save();
     await syncToCloud();
     renderAll();
@@ -1713,7 +1735,7 @@ async function restoreBackup(snapId) {
 async function deleteBackup(snapId) {
   if (!confirm('이 백업을 삭제할까요?')) return;
   try {
-    await _db.collection('writer').doc(_fbKey).collection('snaps').doc(snapId).delete();
+    await _fbDelete(`writer/${_fbKey}/snaps/${snapId}`);
     showBackupModal();
   } catch(e) {
     alert('삭제 실패');

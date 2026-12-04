@@ -31,6 +31,7 @@ let graphVB = { x: 0, y: 0, w: 300, h: 260 };
 let _charSort = null;
 let _db = null;
 let _fbKey = null;
+let _unsubSnap = null;
 
 const $ = id => document.getElementById(id);
 
@@ -1509,20 +1510,36 @@ function initFirebase() {
     }
     _db = firebase.firestore();
     _fbKey = cfg.syncKey;
-    setSyncStatus('ok');
-    syncFromCloud();
-    setInterval(syncToCloud, 300000);
+    startRealtimeSync();
   } catch (e) {
     console.error('Firebase init error', e);
     setSyncStatus('error');
   }
 }
 
+function startRealtimeSync() {
+  if (_unsubSnap) { _unsubSnap(); _unsubSnap = null; }
+  setSyncStatus('syncing');
+  _unsubSnap = _db.collection('writer').doc(_fbKey).onSnapshot(doc => {
+    if (doc.exists) {
+      const remote = doc.data();
+      if ((remote.savedAt || 0) > (S._savedAt || 0)) {
+        S = JSON.parse(remote.data);
+        save();
+        renderAll();
+      }
+    }
+    setSyncStatus('ok');
+  }, err => {
+    console.error('Realtime sync error', err);
+    setSyncStatus('error');
+  });
+}
+
 async function syncToCloud() {
   if (!_db || !_fbKey) return;
   setSyncStatus('syncing');
   try {
-    await _db.enableNetwork();
     await _db.collection('writer').doc(_fbKey).set({
       data: JSON.stringify(S),
       savedAt: S._savedAt || Date.now(),
@@ -1530,29 +1547,6 @@ async function syncToCloud() {
     setSyncStatus('ok');
   } catch (e) {
     console.error('Sync to cloud failed', e);
-    setSyncStatus('error');
-  }
-}
-
-async function syncFromCloud() {
-  if (!_db || !_fbKey) return;
-  setSyncStatus('syncing');
-  try {
-    await _db.enableNetwork();
-    const doc = await _db.collection('writer').doc(_fbKey).get();
-    if (doc.exists) {
-      const remote = doc.data();
-      const remoteSavedAt = remote.savedAt || 0;
-      const localSavedAt = S._savedAt || 0;
-      if (remoteSavedAt > localSavedAt) {
-        S = JSON.parse(remote.data);
-        save();
-        renderAll();
-      }
-    }
-    setSyncStatus('ok');
-  } catch (e) {
-    console.error('Sync from cloud failed', e);
     setSyncStatus('error');
   }
 }
@@ -1597,6 +1591,7 @@ function showSyncSettingsModal() {
     const syncKey = $('m-fb-key').value.trim();
     if (!apiKey || !projectId) return;
     localStorage.setItem('fb-config', JSON.stringify({ apiKey, projectId, appId, syncKey }));
+    if (_unsubSnap) { _unsubSnap(); _unsubSnap = null; }
     _db = null;
     _fbKey = null;
     initFirebase();

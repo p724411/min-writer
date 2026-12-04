@@ -32,6 +32,7 @@ let _charSort = null;
 let _db = null;
 let _fbKey = null;
 let _unsubSnap = null;
+let _syncTimer = null;
 
 const $ = id => document.getElementById(id);
 
@@ -40,6 +41,10 @@ function uid() { return Math.random().toString(36).slice(2, 9); }
 function save() {
   S._savedAt = Date.now();
   try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
+  if (_db && _fbKey) {
+    clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(() => syncToCloud(), 3000);
+  }
 }
 
 function load() {
@@ -681,6 +686,7 @@ let onConfirmCb = null;
 function showModal(title, bodyHtml, onConfirm) {
   $('modal-title').textContent = title;
   $('modal-body').innerHTML = bodyHtml;
+  $('modal-confirm').textContent = '확인';
   onConfirmCb = onConfirm;
   $('modal-overlay').classList.remove('hidden');
   // Remove any leftover delete button from previous modal
@@ -932,6 +938,7 @@ function setupNav() {
 
   $('sync-settings-btn').addEventListener('click', showSyncSettingsModal);
   $('sync-now-btn').addEventListener('click', () => syncToCloud());
+  $('backup-btn').addEventListener('click', showBackupModal);
 }
 
 // ---- Utils ----
@@ -1525,7 +1532,7 @@ function startRealtimeSync() {
       const remote = doc.data();
       if ((remote.savedAt || 0) > (S._savedAt || 0)) {
         S = JSON.parse(remote.data);
-        save();
+        try { localStorage.setItem('novel-writer-v1', JSON.stringify(S)); } catch {}
         renderAll();
       }
     }
@@ -1533,6 +1540,9 @@ function startRealtimeSync() {
   }, err => {
     console.error('Realtime sync error', err);
     setSyncStatus('error');
+    if (err.code !== 'permission-denied') {
+      setTimeout(() => startRealtimeSync(), 15000);
+    }
   });
 }
 
@@ -1596,4 +1606,87 @@ function showSyncSettingsModal() {
     _fbKey = null;
     initFirebase();
   });
+}
+
+// ---- Backup / Restore ----
+
+async function showBackupModal() {
+  if (!_db || !_fbKey) {
+    alert('동기화 설정 후 사용할 수 있습니다.');
+    return;
+  }
+
+  showModal('백업 / 복원', '<div style="text-align:center;padding:20px;color:var(--text-muted)">불러오는 중...</div>', createBackup);
+  $('modal-confirm').textContent = '+ 지금 백업';
+
+  try {
+    const result = await _db.collection('writer').doc(_fbKey).collection('snaps')
+      .orderBy('savedAt', 'desc').limit(10).get();
+
+    const body = $('modal-body');
+    if (result.empty) {
+      body.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">저장된 백업이 없습니다.</div>';
+      return;
+    }
+
+    body.innerHTML = '';
+    result.docs.forEach(doc => {
+      const date = new Date(doc.data().savedAt).toLocaleString('ko-KR');
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)';
+      row.innerHTML = `
+        <span style="font-size:13px">${date}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn-secondary restore-btn" data-id="${doc.id}">복원</button>
+          <button class="btn-icon delete-snap-btn" data-id="${doc.id}" title="삭제">×</button>
+        </div>
+      `;
+      body.appendChild(row);
+    });
+
+    body.querySelectorAll('.restore-btn').forEach(btn =>
+      btn.addEventListener('click', () => restoreBackup(btn.dataset.id)));
+    body.querySelectorAll('.delete-snap-btn').forEach(btn =>
+      btn.addEventListener('click', () => deleteBackup(btn.dataset.id)));
+  } catch(e) {
+    $('modal-body').innerHTML = '<div style="color:var(--danger);padding:12px">불러오기 실패</div>';
+  }
+}
+
+async function createBackup() {
+  if (!_db || !_fbKey) return;
+  try {
+    const now = Date.now();
+    await _db.collection('writer').doc(_fbKey).collection('snaps').doc(String(now)).set({
+      data: JSON.stringify(S),
+      savedAt: now,
+    });
+  } catch(e) {
+    alert('백업 실패');
+  }
+}
+
+async function restoreBackup(snapId) {
+  if (!confirm('이 백업으로 복원할까요? 현재 내용이 덮어쓰여집니다.')) return;
+  hideModal();
+  try {
+    const doc = await _db.collection('writer').doc(_fbKey).collection('snaps').doc(snapId).get();
+    if (!doc.exists) return;
+    S = JSON.parse(doc.data().data);
+    save();
+    await syncToCloud();
+    renderAll();
+  } catch(e) {
+    alert('복원 실패');
+  }
+}
+
+async function deleteBackup(snapId) {
+  if (!confirm('이 백업을 삭제할까요?')) return;
+  try {
+    await _db.collection('writer').doc(_fbKey).collection('snaps').doc(snapId).delete();
+    showBackupModal();
+  } catch(e) {
+    alert('삭제 실패');
+  }
 }

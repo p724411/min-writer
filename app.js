@@ -1551,6 +1551,8 @@ function initFirebase() {
   const cfg = _fbCfg();
   if (!cfg || !cfg.projectId) return;
   _fbKey = cfg.syncKey;
+  const keyEl = $('sync-key-display');
+  if (keyEl) keyEl.textContent = `키: ${(_fbKey || '').slice(0, 8)}…`;
 
   syncFromCloud();
 

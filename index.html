@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>소설 쓰기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div id="project-title" class="project-title" contenteditable="true" data-placeholder="소설 제목"></div>
+      <button id="sidebar-toggle" class="btn-icon sidebar-toggle" title="접기">‹</button>
+    </div>
+
+    <div class="sidebar-search">
+      <input id="search-input" type="text" placeholder="검색...">
+      <div id="search-results" class="search-results hidden"></div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item" id="nav-characters" data-view="characters">
+        <span class="nav-icon">◎</span> 등장인물
+      </button>
+      <button class="nav-item" id="nav-plot" data-view="plot">
+        <span class="nav-icon">⊞</span> 플롯
+      </button>
+    </nav>
+
+    <div class="sidebar-docs">
+      <div class="sidebar-docs-header">
+        <span>문서</span>
+        <button class="btn-icon" id="add-folder-btn" title="폴더 추가">+</button>
+      </div>
+      <div id="document-tree"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sync-status-row">
+        <span id="sync-dot" class="sync-dot sync-none"></span>
+        <span id="sync-label" class="sync-label">동기화 미설정</span>
+      </div>
+      <button id="sync-now-btn" class="btn-icon hidden" title="지금 동기화">↻</button>
+      <button id="sync-settings-btn" class="btn-icon" title="동기화 설정">⚙</button>
+    </div>
+  </aside>
+
+  <button id="sidebar-open-btn" class="sidebar-open-btn hidden">›</button>
+
+  <!-- Main -->
+  <main id="main-content">
+
+    <!-- Plot View -->
+    <div id="view-plot" class="view">
+      <div class="view-header">
+        <div>
+          <h1 id="plot-title"></h1>
+          <div id="plot-subtitle" class="subtitle" contenteditable="true" data-placeholder="한 줄로 이야기를 소개하세요..."></div>
+        </div>
+      </div>
+      <div class="tab-bar">
+        <div class="tab active" id="plot-tab-title"></div>
+        <button class="tab-add" disabled>+ 새 플롯</button>
+      </div>
+      <div class="kanban-board" id="kanban-board"></div>
+    </div>
+
+    <!-- Characters View -->
+    <div id="view-characters" class="view">
+      <div class="view-header">
+        <h1>등장인물</h1>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="view-toggle">
+            <button id="toggle-grid" class="view-toggle-btn active" title="카드 보기">⊞</button>
+            <button id="toggle-table" class="view-toggle-btn" title="표 보기">☰</button>
+          </div>
+          <button class="btn-primary" id="add-character-btn">+ 추가</button>
+        </div>
+      </div>
+      <div class="characters-grid" id="characters-grid"></div>
+    </div>
+
+    <!-- Character Detail View -->
+    <div id="view-char-detail" class="view">
+      <div class="char-detail-scroll">
+        <div class="char-detail-container">
+
+          <div class="char-detail-topbar">
+            <button id="char-back-btn" class="char-back-btn">← 등장인물 목록</button>
+            <span id="char-backlinks" class="char-backlinks-badge"></span>
+            <button id="char-delete-btn" class="btn-danger char-delete-btn">삭제</button>
+          </div>
+
+          <div class="char-hero">
+            <div id="char-detail-avatar" class="char-detail-avatar" title="클릭하여 색상 변경"></div>
+            <h1 id="char-detail-name" class="char-detail-name" contenteditable="true" data-placeholder="이름"></h1>
+          </div>
+
+          <div class="char-meta-rows">
+            <div class="char-meta-row">
+              <span class="char-meta-icon">🏷</span>
+              <span class="char-meta-key">태그</span>
+              <div id="char-tags-row" class="char-tags-row"></div>
+            </div>
+            <div class="char-meta-row">
+              <span class="char-meta-icon">≡</span>
+              <span class="char-meta-key">설명</span>
+              <div id="char-short-desc" class="char-short-desc-input" contenteditable="true" data-placeholder="한 줄 설명..."></div>
+            </div>
+          </div>
+
+          <div class="char-divider"></div>
+
+          <div id="char-notes" class="char-notes" contenteditable="true" data-placeholder="등장인물에 대한 메모를 입력하세요..."></div>
+
+          <div class="char-divider"></div>
+
+          <div class="char-two-col">
+            <div class="char-left-col">
+              <div id="char-attrs"></div>
+              <button class="char-add-prop-btn" id="add-attr-btn">+ 새 속성</button>
+
+              <div class="char-col-gap"></div>
+
+              <span class="char-col-label">관계</span>
+              <div id="char-rels"></div>
+              <button class="char-add-prop-btn" id="add-rel-btn">+ 새 속성</button>
+            </div>
+
+            <div class="char-right-col">
+              <svg id="char-graph" class="char-graph" viewBox="0 0 300 260"></svg>
+              <div class="char-graph-controls">
+                <button id="graph-zoom-out" class="char-graph-btn">−</button>
+                <button id="graph-zoom-in" class="char-graph-btn">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="char-divider"></div>
+
+          <div class="char-toc-wrap">
+            <span class="char-col-label">목차</span>
+            <div id="char-toc" class="char-toc"></div>
+          </div>
+
+          <div id="char-sections" class="char-sections"></div>
+
+          <button class="char-add-section-btn" id="add-section-btn">+ 섹션 추가</button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Editor -->
+    <div id="view-document" class="view">
+      <div class="doc-editor">
+        <div id="doc-title" class="doc-title" contenteditable="true" data-placeholder="제목 없음"></div>
+        <div id="doc-body" class="doc-body" contenteditable="true" data-placeholder="내용을 입력하세요..."></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Detail Panel -->
+  <aside id="detail-panel" class="detail-panel closed">
+    <div class="detail-header">
+      <span id="detail-stage-label" class="detail-stage"></span>
+      <button id="detail-close" class="btn-icon" title="닫기">×</button>
+    </div>
+    <div class="detail-panel-body">
+      <div id="detail-title" class="detail-title" contenteditable="true" data-placeholder="장면 제목"></div>
+      <div class="detail-section">
+        <div class="detail-section-label">내용</div>
+        <div id="detail-content" class="detail-content" contenteditable="true" data-placeholder="장면 내용..."></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-label">등장인물</div>
+        <div id="detail-characters" class="detail-characters"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-label">문서</div>
+        <div id="detail-doc-link"></div>
+      </div>
+      <div class="detail-section detail-section-delete">
+        <button id="detail-delete" class="btn-danger">장면 삭제</button>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div id="modal" class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button id="modal-close" class="btn-icon">×</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+    <div class="modal-footer">
+      <button id="modal-cancel" class="btn-secondary">취소</button>
+      <button id="modal-confirm" class="btn-primary">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

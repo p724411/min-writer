@@ -1508,73 +1508,48 @@ function setSyncStatus(status) {
   }
 }
 
-// ---- Firestore REST helpers ----
+// ---- Realtime Database REST helpers ----
 
 function _fbCfg() {
   return JSON.parse(localStorage.getItem('fb-config') || 'null');
 }
 
-function _fbUrl(path) {
+function _rtdbUrl(path) {
   const cfg = _fbCfg();
-  return `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/${path}?key=${cfg.apiKey}`;
-}
-
-function _toFields(obj) {
-  const f = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (typeof v === 'string') f[k] = { stringValue: v };
-    else if (typeof v === 'number') f[k] = { integerValue: String(Math.floor(v)) };
-  }
-  return f;
-}
-
-function _fromFields(fields) {
-  if (!fields) return null;
-  const r = {};
-  for (const [k, v] of Object.entries(fields)) {
-    if ('stringValue' in v) r[k] = v.stringValue;
-    else if ('integerValue' in v) r[k] = Number(v.integerValue);
-  }
-  return r;
+  return `https://${cfg.projectId}-default-rtdb.firebaseio.com/${path}.json`;
 }
 
 async function _fbGet(path) {
-  const res = await fetch(_fbUrl(path));
-  if (res.status === 404) return null;
+  const res = await fetch(_rtdbUrl(path));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return _fromFields((await res.json()).fields);
+  return await res.json(); // null if not exists
 }
 
 async function _fbSet(path, data) {
-  const res = await fetch(_fbUrl(path), {
-    method: 'PATCH',
+  const res = await fetch(_rtdbUrl(path), {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: _toFields(data) }),
+    body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function _fbDelete(path) {
-  const res = await fetch(_fbUrl(path), { method: 'DELETE' });
-  if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+  const res = await fetch(_rtdbUrl(path), { method: 'DELETE' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function _fbList(path) {
-  const res = await fetch(_fbUrl(path));
-  if (res.status === 404) return [];
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = await res.json();
-  return (json.documents || []).map(doc => ({
-    id: doc.name.split('/').pop(),
-    ...(_fromFields(doc.fields) || {}),
-  }));
+  const res = await fetch(_rtdbUrl(path));
+  if (!res.ok) return {};
+  return (await res.json()) || {};
 }
 
 // ---- Sync ----
 
 function initFirebase() {
   const cfg = _fbCfg();
-  if (!cfg || !cfg.apiKey || !cfg.projectId) return;
+  if (!cfg || !cfg.projectId) return;
   _fbKey = cfg.syncKey;
 
   syncFromCloud();
@@ -1626,16 +1601,12 @@ function showSyncSettingsModal() {
   const cfg = _fbCfg() || {};
   const defaultKey = cfg.syncKey || (crypto.randomUUID ? crypto.randomUUID() : uid() + uid() + uid() + uid());
 
-  showModal('동기화 설정 (Firebase)', `
+  showModal('동기화 설정', `
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5">
-      Firebase Console → 프로젝트 설정 → 웹 앱 SDK 구성에서 아래 값을 복사하세요.
+      Firebase Console → 프로젝트 설정 → 일반 탭에서 <b>프로젝트 ID</b>를 복사하세요.
     </div>
     <div class="form-group">
-      <label class="form-label">apiKey</label>
-      <input id="m-fb-api" class="form-input" type="text" value="${escAttr(cfg.apiKey || '')}" placeholder="AIzaSy...">
-    </div>
-    <div class="form-group">
-      <label class="form-label">projectId</label>
+      <label class="form-label">프로젝트 ID</label>
       <input id="m-fb-proj" class="form-input" type="text" value="${escAttr(cfg.projectId || '')}" placeholder="my-novel-12345">
     </div>
     <div class="form-group">
@@ -1645,15 +1616,11 @@ function showSyncSettingsModal() {
         <button type="button" class="btn-secondary" style="white-space:nowrap" onclick="navigator.clipboard?.writeText(document.getElementById('m-fb-key').value)">복사</button>
       </div>
     </div>
-    <div style="font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:4px">
-      Firestore 보안 규칙: <code style="font-size:10px">allow read, write: if true;</code>
-    </div>
   `, () => {
-    const apiKey = $('m-fb-api').value.trim();
     const projectId = $('m-fb-proj').value.trim();
     const syncKey = $('m-fb-key').value.trim();
-    if (!apiKey || !projectId) return;
-    localStorage.setItem('fb-config', JSON.stringify({ apiKey, projectId, syncKey }));
+    if (!projectId) return;
+    localStorage.setItem('fb-config', JSON.stringify({ projectId, syncKey }));
     _fbKey = null;
     initFirebase();
   });
@@ -1671,8 +1638,11 @@ async function showBackupModal() {
   $('modal-confirm').textContent = '+ 지금 백업';
 
   try {
-    const docs = await _fbList(`writer/${_fbKey}/snaps`);
-    docs.sort((a, b) => Number(b.savedAt) - Number(a.savedAt));
+    const data = await _fbList(`snaps/${_fbKey}`);
+    const docs = Object.entries(data)
+      .map(([id, val]) => ({ id, ...val }))
+      .sort((a, b) => Number(b.savedAt) - Number(a.savedAt))
+      .slice(0, 10);
 
     const body = $('modal-body');
     if (!docs.length) {
@@ -1708,7 +1678,7 @@ async function createBackup() {
   if (!_fbKey) return;
   try {
     const now = Date.now();
-    await _fbSet(`writer/${_fbKey}/snaps/${now}`, {
+    await _fbSet(`snaps/${_fbKey}/${now}`, {
       data: JSON.stringify(S),
       savedAt: now,
     });
@@ -1721,7 +1691,7 @@ async function restoreBackup(snapId) {
   if (!confirm('이 백업으로 복원할까요? 현재 내용이 덮어쓰여집니다.')) return;
   hideModal();
   try {
-    const remote = await _fbGet(`writer/${_fbKey}/snaps/${snapId}`);
+    const remote = await _fbGet(`snaps/${_fbKey}/${snapId}`);
     if (!remote) return;
     S = JSON.parse(remote.data);
     save();
@@ -1735,7 +1705,7 @@ async function restoreBackup(snapId) {
 async function deleteBackup(snapId) {
   if (!confirm('이 백업을 삭제할까요?')) return;
   try {
-    await _fbDelete(`writer/${_fbKey}/snaps/${snapId}`);
+    await _fbDelete(`snaps/${_fbKey}/${snapId}`);
     showBackupModal();
   } catch(e) {
     alert('삭제 실패');

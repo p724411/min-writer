@@ -1522,6 +1522,7 @@ async function syncToCloud() {
   if (!_db || !_fbKey) return;
   setSyncStatus('syncing');
   try {
+    await _db.enableNetwork();
     await _db.collection('writer').doc(_fbKey).set({
       data: JSON.stringify(S),
       savedAt: S._savedAt || Date.now(),
@@ -1537,6 +1538,7 @@ async function syncFromCloud() {
   if (!_db || !_fbKey) return;
   setSyncStatus('syncing');
   try {
+    await _db.enableNetwork();
     const doc = await _db.collection('writer').doc(_fbKey).get();
     if (doc.exists) {
       const remote = doc.data();

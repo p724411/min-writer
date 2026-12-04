@@ -937,7 +937,7 @@ function setupNav() {
   });
 
   $('sync-settings-btn').addEventListener('click', showSyncSettingsModal);
-  $('sync-now-btn').addEventListener('click', () => syncToCloud());
+  $('sync-now-btn').addEventListener('click', () => syncFromCloud());
   $('backup-btn').addEventListener('click', showBackupModal);
 }
 

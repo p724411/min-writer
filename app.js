@@ -1309,7 +1309,9 @@ function _makeDocBlock(node) {
   const handle = document.createElement('div');
   handle.className = 'block-drag-handle';
   handle.contentEditable = 'false';
+  handle.draggable = false;
   handle.innerHTML = _DRAG_HANDLE_SVG;
+  handle.addEventListener('dragstart', e => e.preventDefault());
   const inner = document.createElement('div');
   inner.className = 'block-inner';
   inner.contentEditable = 'true';
@@ -2766,6 +2768,8 @@ function setupBlockDrag() {
   const body = $('doc-body');
   if (!body) return;
   let drag = null;
+
+  body.addEventListener('dragstart', e => e.preventDefault());
 
   body.addEventListener('pointerdown', e => {
     if (!e.target.closest('.block-drag-handle')) return;

@@ -1249,16 +1249,6 @@ function renderCharTable(container) {
   table.appendChild(tbody);
   wrap.appendChild(table);
 
-  _charSort = Sortable.create(tbody, {
-    animation: 150,
-    ghostClass: 'sortable-ghost',
-    dragClass: 'sortable-drag',
-    onEnd() {
-      const ids = [...tbody.querySelectorAll('tr')].map(el => el.dataset.charId);
-      S.characters.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-      save();
-    },
-  });
 
   const addBtn = document.createElement('button');
   addBtn.className = 'char-table-add';

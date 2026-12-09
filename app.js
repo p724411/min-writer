@@ -1189,10 +1189,23 @@ function renderCharTable(container) {
   const table = document.createElement('table');
   table.className = 'char-table';
 
+  const _getCharGroupLabel = (char) => {
+    if (!char.groupId) return '';
+    const sg = (S.charGroups || []).find(g => g.id === char.groupId);
+    if (!sg) return '';
+    if (sg.parentId) {
+      const lg = (S.charGroups || []).find(g => g.id === sg.parentId);
+      return lg ? `${lg.name}>${sg.name}` : sg.name;
+    }
+    return sg.name;
+  };
+  const hasGroups = S.characters.some(c => c.groupId && (S.charGroups || []).find(g => g.id === c.groupId));
+
   // Header
   const thead = document.createElement('thead');
   const hRow = document.createElement('tr');
-  ['이름', '태그', ...S.attrSchema].forEach(col => {
+  const cols = ['이름', ...(hasGroups ? ['그룹'] : []), '태그', ...S.attrSchema];
+  cols.forEach(col => {
     const th = document.createElement('th');
     th.textContent = col;
     hRow.appendChild(th);
@@ -1211,6 +1224,13 @@ function renderCharTable(container) {
     tdName.className = 'char-table-name';
     tdName.innerHTML = `${avatarHtml(char)}<span>${escHtml(char.name)}</span>`;
     tr.appendChild(tdName);
+
+    if (hasGroups) {
+      const tdGroup = document.createElement('td');
+      tdGroup.textContent = _getCharGroupLabel(char);
+      tdGroup.style.cssText = 'color:var(--text-secondary);font-size:12px;white-space:nowrap';
+      tr.appendChild(tdGroup);
+    }
 
     const tdTags = document.createElement('td');
     tdTags.innerHTML = (char.tags || []).map(t => {
@@ -5053,7 +5073,7 @@ function escAttr(str) { return escHtml(str); }
 // ---- Init ----
 
 // PC Chrome: native HTML5 drag unreliable; force pointer-event fallback for all Sortable instances
-{ const _orig = Sortable.create.bind(Sortable); Sortable.create = (el, opts) => _orig(el, { forceFallback: true, ...opts }); }
+{ const _orig = Sortable.create.bind(Sortable); Sortable.create = (el, opts) => _orig(el, { forceFallback: !['TABLE','THEAD','TBODY','TR'].includes(el.tagName), ...opts }); }
 
 function init() {
   loadGM();

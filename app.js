@@ -969,8 +969,8 @@ function makeCharGroupBox(group, chars, isVirtual) {
     group: 'char-cards',
     ghostClass: 'sortable-ghost',
     dragClass: 'sortable-drag',
-    onMove(evt) { return !evt.related.classList.contains('char-group-add-btn'); },
     onEnd(evt) {
+      [evt.from, evt.to].forEach(el => { const btn = el.querySelector('.char-group-add-btn'); if (btn) el.appendChild(btn); });
       const dstGroupId = evt.to.dataset.groupId || null;
       const charId = evt.item.dataset.charId;
       const char = S.characters.find(c => c.id === charId);
@@ -1050,8 +1050,8 @@ function renderCharacters() {
       group: 'char-cards',
       ghostClass: 'sortable-ghost',
       dragClass: 'sortable-drag',
-      onMove(evt) { return !evt.related.classList.contains('char-group-add-btn'); },
       onEnd(evt) {
+        [evt.from, evt.to].forEach(el => { const btn = el.querySelector('.char-group-add-btn'); if (btn) el.appendChild(btn); });
         const dstGroupId = evt.to.dataset.groupId || null;
         const charId = evt.item.dataset.charId;
         const char = S.characters.find(c => c.id === charId);

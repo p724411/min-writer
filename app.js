@@ -969,6 +969,7 @@ function makeCharGroupBox(group, chars, isVirtual) {
     group: 'char-cards',
     ghostClass: 'sortable-ghost',
     dragClass: 'sortable-drag',
+    onMove(evt) { return !evt.related.classList.contains('char-group-add-btn'); },
     onEnd(evt) {
       const dstGroupId = evt.to.dataset.groupId || null;
       const charId = evt.item.dataset.charId;
@@ -1049,6 +1050,7 @@ function renderCharacters() {
       group: 'char-cards',
       ghostClass: 'sortable-ghost',
       dragClass: 'sortable-drag',
+      onMove(evt) { return !evt.related.classList.contains('char-group-add-btn'); },
       onEnd(evt) {
         const dstGroupId = evt.to.dataset.groupId || null;
         const charId = evt.item.dataset.charId;

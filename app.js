@@ -1195,7 +1195,7 @@ function renderCharTable(container) {
     if (!sg) return '';
     if (sg.parentId) {
       const lg = (S.charGroups || []).find(g => g.id === sg.parentId);
-      return lg ? `${lg.name}>${sg.name}` : sg.name;
+      return lg ? `${lg.name} > ${sg.name}` : sg.name;
     }
     return sg.name;
   };

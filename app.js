@@ -420,7 +420,7 @@ function renderActiveView() {
 
 function switchView(view) {
   ui.view = view;
-  if (view !== 'plot') closeDetail();
+  closeDetail();
   if (view !== 'document') {
     if (_timerRunning) stopTimer();
     $('timer-panel').classList.add('hidden');

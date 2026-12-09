@@ -1310,65 +1310,6 @@ function _makeDocBlock(node) {
   handle.className = 'block-drag-handle';
   handle.contentEditable = 'false';
   handle.innerHTML = _DRAG_HANDLE_SVG;
-  handle.addEventListener('pointerdown', e => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    e.preventDefault();
-    handle.setPointerCapture(e.pointerId);
-    handle._drag = { startX: e.clientX, startY: e.clientY, active: false, clone: null, startMoveY: 0, cloneTop: 0 };
-  });
-  handle.addEventListener('pointermove', e => {
-    const d = handle._drag;
-    if (!d) return;
-    if (!d.active) {
-      if (Math.abs(e.clientY - d.startY) > 5 || Math.abs(e.clientX - d.startX) > 5) {
-        d.active = true;
-        const rect = block.getBoundingClientRect();
-        const clone = block.cloneNode(true);
-        clone.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;pointer-events:none;z-index:9999;opacity:0.85;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:4px;background:var(--bg);`;
-        document.body.appendChild(clone);
-        block.classList.add('doc-block-ghost');
-        d.clone = clone; d.startMoveY = e.clientY; d.cloneTop = rect.top;
-      }
-    }
-    if (!d.active || !d.clone) return;
-    d.clone.style.top = (d.cloneTop + (e.clientY - d.startMoveY)) + 'px';
-    const body = block.parentElement;
-    if (!body) return;
-    const blocks = [...body.querySelectorAll('.doc-block')];
-    let target = null, before = true;
-    for (const b of blocks) {
-      if (b === block) continue;
-      const r = b.getBoundingClientRect();
-      if (e.clientY < r.top + r.height / 2) { target = b; before = true; break; }
-      target = b; before = false;
-    }
-    blocks.forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
-    if (target) target.classList.add(before ? 'block-drop-above' : 'block-drop-below');
-  });
-  const _finishDrag = (e) => {
-    const d = handle._drag; handle._drag = null;
-    if (!d) return;
-    const body = block.parentElement;
-    if (body) body.querySelectorAll('.doc-block').forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
-    block.classList.remove('doc-block-ghost');
-    if (!d.active || !d.clone) { if (d.clone) d.clone.remove(); return; }
-    d.clone.remove();
-    if (!body) return;
-    const blocks = [...body.querySelectorAll('.doc-block')];
-    let target = null, before = true;
-    for (const b of blocks) {
-      if (b === block) continue;
-      const r = b.getBoundingClientRect();
-      if (e.clientY < r.top + r.height / 2) { target = b; before = true; break; }
-      target = b; before = false;
-    }
-    if (!target) return;
-    if (before) body.insertBefore(block, target); else target.after(block);
-    const doc = S.documents.find(d => d.id === ui.docId);
-    if (doc) { doc.content = getBodyContent(); save(); }
-  };
-  handle.addEventListener('pointerup', _finishDrag);
-  handle.addEventListener('pointercancel', _finishDrag);
   const inner = document.createElement('div');
   inner.className = 'block-inner';
   inner.contentEditable = 'true';
@@ -2821,6 +2762,77 @@ function openStatusHistoryModal(c) {
   }
 }
 
+function setupBlockDrag() {
+  const body = $('doc-body');
+  if (!body) return;
+  let drag = null;
+
+  body.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.block-drag-handle')) return;
+    const block = e.target.closest('.doc-block');
+    if (!block) return;
+    drag = { block, startX: e.clientX, startY: e.clientY, active: false, clone: null, cloneTop: 0 };
+  });
+
+  body.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const { block } = drag;
+    if (!drag.active) {
+      if (Math.abs(e.clientY - drag.startY) > 5 || Math.abs(e.clientX - drag.startX) > 5) {
+        drag.active = true;
+        const rect = block.getBoundingClientRect();
+        const clone = block.cloneNode(true);
+        clone.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;pointer-events:none;z-index:9999;opacity:0.85;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:4px;background:var(--bg);`;
+        document.body.appendChild(clone);
+        block.classList.add('doc-block-ghost');
+        drag.clone = clone; drag.cloneTop = rect.top;
+      }
+    }
+    if (!drag.active || !drag.clone) return;
+    drag.clone.style.top = (drag.cloneTop + (e.clientY - drag.startY)) + 'px';
+    const blocks = [...body.querySelectorAll('.doc-block')];
+    let target = null, before = true;
+    for (const b of blocks) {
+      if (b === block) continue;
+      const r = b.getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { target = b; before = true; break; }
+      target = b; before = false;
+    }
+    blocks.forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
+    if (target) target.classList.add(before ? 'block-drop-above' : 'block-drop-below');
+  });
+
+  const finish = (e) => {
+    if (!drag) return;
+    const { block, active, clone } = drag; drag = null;
+    body.querySelectorAll('.doc-block').forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
+    block.classList.remove('doc-block-ghost');
+    if (!active || !clone) { if (clone) clone.remove(); return; }
+    clone.remove();
+    const blocks = [...body.querySelectorAll('.doc-block')];
+    let target = null, before = true;
+    for (const b of blocks) {
+      if (b === block) continue;
+      const r = b.getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { target = b; before = true; break; }
+      target = b; before = false;
+    }
+    if (!target) return;
+    if (before) body.insertBefore(block, target); else target.after(block);
+    const doc = S.documents.find(d => d.id === ui.docId);
+    if (doc) { doc.content = getBodyContent(); save(); }
+  };
+
+  body.addEventListener('pointerup', finish);
+  body.addEventListener('pointercancel', () => {
+    if (!drag) return;
+    const { block, clone } = drag; drag = null;
+    body.querySelectorAll('.doc-block').forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
+    block.classList.remove('doc-block-ghost');
+    if (clone) clone.remove();
+  });
+}
+
 function setupNotesDrag(list) {
   let longPressTimer = null;
   let startPos = null;
@@ -3520,6 +3532,7 @@ function setupDocToolbar() {
     if (!e.target.closest('#block-handle-menu') && !e.target.closest('.block-drag-handle')) _closeHandleMenu();
   });
 
+  setupBlockDrag();
   setupNotesDrag($('doc-notes-list'));
 
   // Track active state on selection change

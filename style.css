@@ -828,7 +828,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  min-height: 60px;
 }
 
 /* Scene Card */

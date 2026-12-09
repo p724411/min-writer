@@ -5050,6 +5050,9 @@ function escAttr(str) { return escHtml(str); }
 
 // ---- Init ----
 
+// PC Chrome: native HTML5 drag unreliable; force pointer-event fallback for all Sortable instances
+{ const _orig = Sortable.create.bind(Sortable); Sortable.create = (el, opts) => _orig(el, { forceFallback: true, ...opts }); }
+
 function init() {
   loadGM();
   loadGMTabs();

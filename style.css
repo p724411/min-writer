@@ -577,7 +577,7 @@ body {
 }
 .tab-add:hover { color: var(--text); background: var(--border-light); }
 .tab-add { touch-action: manipulation; white-space: nowrap; flex-shrink: 0; }
-.plot-tabs { display: flex; align-items: center; flex: 1; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.plot-tabs { display: flex; align-items: center; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .plot-tabs::-webkit-scrollbar { display: none; }
 .plot-tree-btn {
   display: flex;

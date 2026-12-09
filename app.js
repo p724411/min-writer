@@ -2796,6 +2796,7 @@ function setupBlockDrag() {
     if (!drag.active) {
       if (Math.abs(e.clientY - drag.startY) > 5 || Math.abs(e.clientX - drag.startX) > 5) {
         drag.active = true;
+        document.body.classList.add('dragging');
         const rect = block.getBoundingClientRect();
         const clone = block.cloneNode(true);
         clone.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;pointer-events:none;z-index:9999;opacity:0.85;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:4px;background:var(--bg);`;
@@ -2821,6 +2822,7 @@ function setupBlockDrag() {
   const finish = (e) => {
     if (!drag) return;
     const { block, active, clone } = drag; drag = null;
+    document.body.classList.remove('dragging');
     body.querySelectorAll('.doc-block').forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
     block.classList.remove('doc-block-ghost');
     if (!active || !clone) { if (clone) clone.remove(); return; }
@@ -2843,6 +2845,7 @@ function setupBlockDrag() {
   body.addEventListener('pointercancel', () => {
     if (!drag) return;
     const { block, clone } = drag; drag = null;
+    document.body.classList.remove('dragging');
     body.querySelectorAll('.doc-block').forEach(b => b.classList.remove('block-drop-above', 'block-drop-below'));
     block.classList.remove('doc-block-ghost');
     if (clone) clone.remove();
@@ -5063,7 +5066,7 @@ function escAttr(str) { return escHtml(str); }
 // ---- Init ----
 
 // PC Chrome: native HTML5 drag unreliable; force pointer-event fallback for all Sortable instances
-{ const _orig = Sortable.create.bind(Sortable); Sortable.create = (el, opts) => _orig(el, { forceFallback: !['TABLE','THEAD','TBODY','TR'].includes(el.tagName), ...opts }); }
+{ const _orig = Sortable.create.bind(Sortable); Sortable.create = (el, opts) => _orig(el, { forceFallback: !['TABLE','THEAD','TBODY','TR'].includes(el.tagName), onChoose(e) { document.body.classList.add('dragging'); opts?.onChoose?.(e); }, onUnchoose(e) { document.body.classList.remove('dragging'); opts?.onUnchoose?.(e); }, onEnd(e) { document.body.classList.remove('dragging'); opts?.onEnd?.(e); }, ...opts }); }
 
 function init() {
   loadGM();

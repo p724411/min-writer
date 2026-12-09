@@ -4509,6 +4509,33 @@ function showAddCharModal(groupId = null) {
   }, 60);
 }
 
+function showCharPhotoModal(charId) {
+  const char = S.characters.find(c => c.id === charId);
+  if (!char?.photo) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'char-photo-modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'char-photo-modal';
+  const pencilSvg = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>`;
+  const header = document.createElement('div');
+  header.className = 'char-photo-modal-header';
+  header.innerHTML = `
+    <button class="char-photo-modal-btn" id="cpm-edit" title="사진 변경">${pencilSvg}</button>
+    <button class="char-photo-modal-btn" id="cpm-close" title="닫기">×</button>
+  `;
+  const img = document.createElement('img');
+  img.className = 'char-photo-modal-img';
+  img.src = char.photo;
+  modal.appendChild(header);
+  modal.appendChild(img);
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  header.querySelector('#cpm-close').addEventListener('click', close);
+  header.querySelector('#cpm-edit').addEventListener('click', () => { close(); showChangeColorModal(charId); });
+}
+
 function showChangeColorModal(charId) {
   const char = S.characters.find(c => c.id === charId);
   if (!char) return;
@@ -5817,7 +5844,11 @@ function setupCharDetailEvents() {
     }, '삭제');
   });
 
-  $('char-detail-avatar').addEventListener('click', () => showChangeColorModal(ui.charId));
+  $('char-detail-avatar').addEventListener('click', () => {
+    const c = S.characters.find(x => x.id === ui.charId);
+    if (c?.photo) showCharPhotoModal(ui.charId);
+    else showChangeColorModal(ui.charId);
+  });
 
   $('char-detail-name').addEventListener('input', () => {
     clearTimeout(timer);

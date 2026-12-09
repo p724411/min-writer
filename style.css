@@ -2408,6 +2408,32 @@ body.dragging, body.dragging * { user-select: none !important; }
 }
 .char-table-add:hover { color: var(--text); background: var(--bg); }
 
+/* ---- Char Photo Modal ---- */
+.char-photo-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.char-photo-modal {
+  background: var(--card-bg); border-radius: var(--radius);
+  overflow: hidden; max-width: 90vw; max-height: 90vh;
+  display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,.35);
+}
+.char-photo-modal-header {
+  display: flex; justify-content: flex-end; gap: 4px;
+  padding: 8px 10px; border-bottom: 1px solid var(--border-light);
+}
+.char-photo-modal-btn {
+  width: 28px; height: 28px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer; font-size: 16px;
+  color: var(--text-secondary); transition: background var(--transition);
+}
+.char-photo-modal-btn:hover { background: var(--border); color: var(--text); }
+.char-photo-modal-img {
+  display: block; max-width: 90vw; max-height: calc(90vh - 50px);
+  object-fit: contain;
+}
+
 /* ---- Character Detail ---- */
 .char-detail-scroll { flex: 1; overflow-y: auto; }
 

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>소설 쓰기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div id="sidebar-phrase" class="sidebar-phrase"></div>
+      <button id="sidebar-toggle" class="btn-icon sidebar-toggle" title="접기"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3 5,8 10,13"/></svg></button>
+    </div>
+
+    <div class="sidebar-novel-row">
+      <button id="novel-dropdown-btn" class="novel-dropdown-btn">
+        <span id="project-title-display"></span>
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 8,10 12,6"/></svg>
+      </button>
+      <button id="novel-icon-btn" class="collapsed-only btn-icon" title="소설 목록"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4a1 1 0 0 1 1-1c1.5 0 3.5.5 4.5 1.5v8c-1-1-3-1.5-4.5-1.5a1 1 0 0 1-1-1V4z"/><path d="M14 4a1 1 0 0 0-1-1c-1.5 0-3.5.5-4.5 1.5v8c1-1 3-1.5 4.5-1.5a1 1 0 0 0 1-1V4z"/></svg></button>
+      <div id="novel-dropdown-menu" class="novel-dropdown-menu hidden"></div>
+    </div>
+
+    <div class="sidebar-search">
+      <input id="search-input" type="text" placeholder="검색...">
+      <button id="search-clear-btn" class="search-clear-btn hidden" title="검색어 지우기">×</button>
+      <button id="search-icon-btn" class="collapsed-only btn-icon" title="검색"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/></svg></button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item" id="nav-novels" data-view="novels" title="관리">
+        <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="4" height="12" rx="1"/><rect x="7" y="2" width="4" height="12" rx="1"/><rect x="12" y="2" width="2" height="12" rx="1"/></svg></span><span class="nav-label">관리</span>
+      </button>
+      <button class="nav-item" id="nav-memo" data-view="memo" title="메모">
+        <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 1H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h7l4-4V2a1 1 0 0 0-1-1z"/><path d="M10 14v-3h3"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="9" y2="8"/></svg></span>
+        <span class="nav-label">메모</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button class="nav-item" id="nav-characters" data-view="characters" title="등장인물">
+        <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M2.5 14.5c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5"/></svg></span><span class="nav-label">등장인물</span>
+      </button>
+      <button class="nav-item" id="nav-plot" data-view="plot" title="플롯">
+        <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="3" width="4" height="10" rx="1" opacity=".5"/><rect x="6" y="3" width="4" height="7" rx="1"/><rect x="11" y="3" width="4" height="9" rx="1" opacity=".8"/></svg></span><span class="nav-label">플롯</span>
+      </button>
+      <button class="nav-item" id="nav-stats" data-view="stats" title="통계">
+        <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="13" x2="8" y2="6"/><line x1="4" y1="13" x2="4" y2="9"/><line x1="12" y1="13" x2="12" y2="3"/></svg></span><span class="nav-label">통계</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-docs">
+      <div class="sidebar-docs-header">
+        <span class="sidebar-docs-label"><span class="nav-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6Z"/><polyline points="9,1 9,6 14,6"/></svg></span>문서</span>
+        <button class="btn-icon" id="add-folder-btn" title="폴더 추가">+</button>
+      </div>
+      <div id="document-tree"></div>
+      <button id="doc-icon-btn" class="collapsed-only btn-icon" title="문서 추가"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6Z"/><polyline points="9,1 9,6 14,6"/><line x1="6" y1="10" x2="10" y2="10"/><line x1="8" y1="8" x2="8" y2="12"/></svg></button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sync-status-row">
+        <span id="sync-dot" class="sync-dot sync-none"></span>
+        <span id="sync-label" class="sync-label">동기화 미설정</span>
+      </div>
+      <button id="sync-now-btn" class="btn-icon hidden" title="지금 동기화"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8A6 6 0 1 1 9.5 2.5"/><polyline points="14,1 14,6 9,6"/></svg></button>
+      <button id="trash-btn" class="btn-icon" title="휴지통"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,4 13,4"/><path fill="none" d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path fill="none" d="M6 7v5M10 7v5"/><rect fill="none" x="3" y="4" width="10" height="10" rx="1"/></svg></button>
+      <button id="sync-settings-btn" class="btn-icon" title="설정"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg></button>
+    </div>
+  </aside>
+
+  <button id="sidebar-open-btn" class="sidebar-open-btn hidden"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,3 11,8 6,13"/></svg></button>
+
+  <!-- Main -->
+  <main id="main-content">
+
+    <!-- Novels Management View -->
+    <div id="view-novels" class="view">
+      <div class="view-header">
+        <h1>관리</h1>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="novels-filter-wrap">
+            <button id="novels-filter-btn" class="novels-filter-btn">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg>
+              <span id="novels-filter-label">정렬</span>
+            </button>
+            <div id="novels-filter-menu" class="novels-filter-menu hidden">
+              <button class="novels-filter-opt" data-sort="status">상태순</button>
+              <button class="novels-filter-opt" data-sort="name">이름순</button>
+              <div class="novels-filter-divider"></div>
+              <button class="novels-filter-opt novels-filter-clear" data-sort="">해제</button>
+            </div>
+          </div>
+          <button class="btn-primary" id="add-novel-btn">+ 새 소설</button>
+        </div>
+      </div>
+      <div id="novels-list" class="novels-list"></div>
+    </div>
+
+    <!-- Plot View -->
+    <div id="view-plot" class="view">
+      <div class="view-header">
+        <div>
+          <h1 id="plot-title"></h1>
+          <div id="plot-subtitle" class="subtitle" contenteditable="true" data-placeholder="한 줄로 이야기를 소개하세요..."></div>
+        </div>
+      </div>
+      <div class="tab-bar">
+        <button id="plot-tree-btn" class="plot-tree-btn" title="플롯 트리 보기"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="4" x2="13" y2="4"/><line x1="3" y1="8" x2="10" y2="8"/><line x1="3" y1="12" x2="11" y2="12"/></svg></button>
+        <div id="plot-tabs" class="plot-tabs"></div>
+        <button id="add-plot-btn" class="tab-add">+ 새 플롯</button>
+      </div>
+      <div class="plot-body-wrap">
+        <div id="plot-tree-side" class="plot-tree-side hidden">
+          <div class="pt-toolbar">
+            <button id="pt-expand-all" class="pt-tool-btn">모두 펴기</button>
+            <button id="pt-collapse-all" class="pt-tool-btn">모두 접기</button>
+          </div>
+          <div id="plot-tree-body" class="plot-tree-body"></div>
+        </div>
+        <div class="kanban-board" id="kanban-board"></div>
+      </div>
+    </div>
+
+    <!-- Characters View -->
+    <div id="view-characters" class="view">
+      <div class="view-header">
+        <h1>등장인물</h1>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="view-toggle">
+            <button id="toggle-grid" class="view-toggle-btn active" title="카드 보기">⊞</button>
+            <button id="toggle-table" class="view-toggle-btn" title="표 보기">☰</button>
+          </div>
+          <button class="btn-secondary" id="add-char-group-btn">+ 그룹</button>
+          <button class="btn-primary" id="add-character-btn">+ 추가</button>
+        </div>
+      </div>
+      <div class="characters-grid" id="characters-grid"></div>
+    </div>
+
+    <!-- Character Detail View -->
+    <div id="view-char-detail" class="view">
+      <div class="char-detail-scroll">
+        <div class="char-detail-container">
+
+          <div class="char-detail-topbar">
+            <button id="char-back-btn" class="char-back-btn">← 등장인물 목록</button>
+            <button id="char-delete-btn" class="btn-danger char-delete-btn">삭제</button>
+          </div>
+
+          <div class="char-hero">
+            <div id="char-detail-avatar" class="char-detail-avatar" title="클릭하여 아바타 수정"></div>
+            <div class="char-name-col">
+              <div id="char-detail-group" class="char-detail-group"></div>
+              <div class="char-name-row">
+                <h1 id="char-detail-name" class="char-detail-name" contenteditable="true" data-placeholder="이름"></h1>
+                <button id="char-backlink-btn" class="char-backlink-btn hidden" title="백링크">
+                  <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5H3a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h3.5"/><path d="M9.5 3.5H13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9.5"/><line x1="5" y1="8" x2="11" y2="8"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+
+          <div class="char-meta-rows">
+            <div class="char-meta-row">
+              <span class="char-meta-icon">🏷</span>
+              <span class="char-meta-key">태그</span>
+              <div id="char-tags-row" class="char-tags-row"></div>
+            </div>
+            <div class="char-meta-row">
+              <span class="char-meta-icon">≡</span>
+              <span class="char-meta-key">설명</span>
+              <div id="char-short-desc" class="char-short-desc-input" contenteditable="true" data-placeholder="한 줄 설명..."></div>
+            </div>
+          </div>
+
+          <div class="char-divider"></div>
+
+          <div id="char-notes" class="char-notes" contenteditable="true" data-placeholder="등장인물에 대한 메모를 입력하세요..."></div>
+
+          <div class="char-divider"></div>
+
+          <div class="char-two-col">
+            <div class="char-left-col">
+              <span class="char-col-label">속성</span>
+              <div id="char-attrs"></div>
+              <button class="char-add-prop-btn" id="add-attr-btn">+ 새 속성</button>
+
+              <div class="char-col-gap"></div>
+
+              <span class="char-col-label">관계</span>
+              <div id="char-rels"></div>
+              <button class="char-add-prop-btn" id="add-rel-btn">+ 새 관계</button>
+            </div>
+
+            <div class="char-right-col">
+              <svg id="char-graph" class="char-graph" viewBox="0 0 300 260"></svg>
+              <div class="char-graph-controls">
+                <button id="graph-zoom-out" class="char-graph-btn">−</button>
+                <button id="graph-zoom-in" class="char-graph-btn">+</button>
+                <button id="graph-fullview-btn" class="char-graph-btn" title="전체보기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,1 15,1 15,6"/><polyline points="6,15 1,15 1,10"/><line x1="15" y1="1" x2="9" y2="7"/><line x1="1" y1="15" x2="7" y2="9"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="char-divider"></div>
+
+          <div class="char-toc-wrap">
+            <span class="char-col-label">목차</span>
+            <div id="char-toc" class="char-toc"></div>
+          </div>
+
+          <div id="char-sections" class="char-sections"></div>
+
+          <button class="char-add-section-btn" id="add-section-btn">+ 섹션 추가</button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Editor -->
+    <div id="view-document" class="view">
+
+      <div class="doc-topbar">
+        <div class="doc-breadcrumb">
+          <span id="doc-bread-folder" class="doc-bread-folder"></span>
+          <span class="doc-bread-sep">/</span>
+          <span id="doc-bread-name" class="doc-bread-name"></span>
+        </div>
+        <span class="tb-wc" id="tb-wc">0 자</span>
+        <button id="doc-bg-toggle-btn" class="doc-bg-toggle-btn" title="배경색 전환"></button>
+      </div>
+
+      <div class="doc-toolbar" id="doc-toolbar">
+        <!-- 1행 -->
+        <div class="tb-row tb-row-1">
+          <button id="doc-plot-toggle-btn" class="doc-plot-toggle-btn" title="플롯 패널"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="1" width="14" height="14" rx="2"/><line x1="1" y1="6" x2="15" y2="6"/><line x1="6" y1="6" x2="6" y2="15"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" data-cmd="undo" title="실행 취소 (Ctrl+Z)"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.5 6.5h7a4 4 0 0 1 0 8H6"/><polyline fill="none" points="6,3 2.5,6.5 6,10"/></svg></button>
+          <button class="tb-btn" data-cmd="redo" title="다시 실행 (Ctrl+Y)"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M13.5 6.5h-7a4 4 0 0 0 0 8H10"/><polyline fill="none" points="10,3 13.5,6.5 10,10"/></svg></button>
+          <span class="tb-sep"></span>
+          <select class="tb-select" id="tb-font">
+            <option value="">기본서체</option>
+            <option value="'Nanum Gothic', 'Apple SD Gothic Neo', sans-serif">나눔고딕</option>
+            <option value="'Nanum Myeongjo', serif">나눔명조</option>
+            <option value="Georgia, serif">명조</option>
+            <option value="'Courier New', monospace">고정폭</option>
+          </select>
+          <span class="tb-sep"></span>
+          <input class="tb-size" id="tb-size" type="number" value="16" min="8" max="72" title="글자 크기">
+          <select class="tb-select" id="tb-line-height" title="줄간격">
+            <option value="1">1.0</option>
+            <option value="1.5">1.5</option>
+            <option value="1.8" selected>1.8</option>
+            <option value="2">2.0</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3.0</option>
+          </select>
+          <span class="tb-sep"></span>
+          <button class="tb-btn tb-bold" data-cmd="bold" title="굵게 (Ctrl+B)"><b>B</b></button>
+          <button class="tb-btn tb-italic" data-cmd="italic" title="기울임 (Ctrl+I)"><i>I</i></button>
+          <button class="tb-btn tb-underline" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>U</u></button>
+          <button class="tb-btn tb-strike" data-cmd="strikeThrough" title="취소선"><s>S</s></button>
+          <span class="tb-sep"></span>
+          <label class="tb-btn tb-color-wrap" title="글자 색">
+            <span id="tb-color-a" class="tb-color-a">A</span>
+            <input type="color" id="tb-color" value="#1a1a1a">
+          </label>
+          <label class="tb-btn tb-color-wrap" title="글자 배경색">
+            <span id="tb-bgcolor-a" class="tb-color-a" style="background:linear-gradient(to bottom, transparent 55%, #ffe066 55%)">A</span>
+            <input type="color" id="tb-bgcolor" value="#ffe066">
+          </label>
+          <span class="tb-sep"></span>
+          <button class="tb-btn tb-align" data-cmd="justifyLeft" title="왼쪽 정렬"><svg width="14" height="12" viewBox="0 0 14 12"><rect y="0" width="14" height="2" rx="1"/><rect y="4" width="10" height="2" rx="1"/><rect y="8" width="12" height="2" rx="1"/></svg></button>
+          <button class="tb-btn tb-align" data-cmd="justifyCenter" title="가운데 정렬"><svg width="14" height="12" viewBox="0 0 14 12"><rect y="0" width="14" height="2" rx="1"/><rect x="2" y="4" width="10" height="2" rx="1"/><rect x="1" y="8" width="12" height="2" rx="1"/></svg></button>
+          <button class="tb-btn tb-align" data-cmd="justifyRight" title="오른쪽 정렬"><svg width="14" height="12" viewBox="0 0 14 12"><rect y="0" width="14" height="2" rx="1"/><rect x="4" y="4" width="10" height="2" rx="1"/><rect x="2" y="8" width="12" height="2" rx="1"/></svg></button>
+          <button class="tb-btn tb-align" data-cmd="justifyFull" title="양쪽 정렬"><svg width="14" height="12" viewBox="0 0 14 12"><rect y="0" width="14" height="2" rx="1"/><rect y="4" width="14" height="2" rx="1"/><rect y="8" width="14" height="2" rx="1"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" id="tb-hr" title="구분선"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="2" y1="8" x2="14" y2="8"/></svg></button>
+          <button id="doc-notes-toggle-btn" class="doc-plot-toggle-btn" title="생각 메모"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none"/></svg></button>
+        </div>
+        <!-- 2행 -->
+        <div class="tb-row tb-row-2 hidden" id="tb-row-2">
+          <button id="tb-quote-btn" class="tb-btn" title="인용"><svg width="14" height="13" viewBox="0 0 14 13" fill="currentColor"><rect x="0" y="0" width="3" height="13" rx="1.5"/><rect x="5" y="1.5" width="9" height="2" rx="1"/><rect x="5" y="5.5" width="6" height="2" rx="1"/><rect x="5" y="9.5" width="7.5" height="2" rx="1"/></svg></button>
+          <button id="tb-callout-btn" class="tb-btn" title="콜아웃"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="none"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" id="tb-link" title="링크 삽입"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M6.5 9.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1.13 1.13"/><path fill="none" d="M9.5 6.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1.12-1.12"/></svg></button>
+          <button class="tb-btn" id="tb-table" title="표 삽입"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><rect fill="none" x="1.5" y="1.5" width="13" height="13" rx="1.5"/><line x1="1.5" y1="6" x2="14.5" y2="6"/><line x1="1.5" y1="10.5" x2="14.5" y2="10.5"/><line x1="6" y1="6" x2="6" y2="14.5"/><line x1="10.5" y1="6" x2="10.5" y2="14.5"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" id="tb-find" title="문서 내 찾기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle fill="none" cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" id="tb-copy-content" title="내용 복사 (제목 제외)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <span class="tb-sep"></span>
+          <button id="timer-btn" class="tb-btn" title="집필 타이머"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+          <span class="tb-sep"></span>
+          <button id="tb-spell" class="tb-btn" title="맞춤법 검사"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 3 3"/></svg></button>
+          <span class="tb-sep"></span>
+          <button id="tb-foreshadow-btn" class="doc-plot-toggle-btn" title="복선"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="18" x2="15" y2="18"/><line x1="10" y1="22" x2="14" y2="22"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></button>
+          <button id="tb-status-btn" class="doc-plot-toggle-btn" title="상태창"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></button>
+        </div>
+      </div>
+      <div class="tb-handle" id="tb-expand-btn">
+        <svg id="tb-expand-icon" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1,1 5,5 9,1"/></svg>
+      </div>
+
+      <div class="doc-find-bar hidden" id="doc-find-bar">
+        <span class="doc-find-icon"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/></svg></span>
+        <input type="text" class="doc-find-input" id="doc-find-input" placeholder="찾기...">
+        <span class="doc-find-count" id="doc-find-count"></span>
+        <button class="doc-find-btn" id="doc-find-prev" title="이전">↑</button>
+        <button class="doc-find-btn" id="doc-find-next" title="다음">↓</button>
+        <button class="doc-find-btn" id="doc-find-close">×</button>
+      </div>
+
+      <div class="doc-body-wrap" id="doc-body-wrap">
+
+        <!-- Plot side panel -->
+        <div id="doc-plot-panel" class="doc-plot-panel hidden">
+          <div class="doc-plot-panel-inner">
+            <div class="doc-plot-panel-top">
+              <select id="doc-plot-act-select" class="doc-plot-stage-select"></select>
+              <select id="doc-plot-stage-select" class="doc-plot-stage-select"></select>
+            </div>
+            <div id="doc-plot-scene-list" class="doc-plot-scene-list"></div>
+          </div>
+        </div>
+
+        <div class="doc-editor" id="doc-editor">
+          <div id="doc-title" class="doc-title" contenteditable="true" data-placeholder="제목 없음"></div>
+          <div id="doc-body" class="doc-body"></div>
+        </div>
+
+        <!-- Spell check side panel -->
+        <div id="doc-spell-panel" class="doc-spell-panel hidden">
+          <div class="doc-spell-panel-inner">
+            <div class="doc-spell-top">
+              <span class="doc-spell-title">맞춤법</span>
+              <span id="spell-count" class="spell-count"></span>
+              <button id="spell-refresh-btn" class="btn-icon" title="다시 검사"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8A6 6 0 1 1 9.5 2.5"/><polyline points="14,1 14,6 9,6"/></svg></button>
+              <button id="spell-url-btn" class="btn-icon" title="프록시 URL 변경"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a2.12 2.12 0 0 1 3 3L5 15l-4 1 1-4Z"/></svg></button>
+              <button id="spell-close-btn" class="btn-icon">×</button>
+            </div>
+            <div id="spell-results" class="spell-results"></div>
+          </div>
+        </div>
+
+        <!-- Notes side panel -->
+        <div id="doc-notes-panel" class="doc-notes-panel hidden">
+          <div class="doc-notes-panel-inner">
+            <div class="doc-notes-header">
+              <span class="doc-notes-title">피드백</span>
+              <button id="doc-notes-add-btn" class="btn-icon" title="메모 추가">+</button>
+              <button id="doc-notes-close-btn" class="btn-icon" title="닫기">×</button>
+            </div>
+            <div id="doc-notes-list" class="doc-notes-list"></div>
+          </div>
+        </div>
+
+        <!-- Status side panel -->
+        <div id="doc-status-panel" class="doc-status-panel hidden">
+          <div class="doc-status-header">
+            <span class="doc-status-title">상태창</span>
+            <button id="doc-status-add-btn" class="btn-icon" title="인물 추가">+</button>
+            <button id="doc-status-close-btn" class="btn-icon" title="닫기">×</button>
+          </div>
+          <div id="doc-status-list" class="doc-status-list"></div>
+        </div>
+
+        <!-- Foreshadow side panel -->
+        <div id="doc-foreshadow-panel" class="doc-foreshadow-panel hidden">
+          <div class="doc-foreshadow-panel-inner">
+            <div class="doc-fs-panel-header">
+              <span class="doc-fs-panel-title">복선</span>
+              <button id="fs-panel-close-btn" class="btn-icon" title="닫기">×</button>
+            </div>
+            <div class="doc-fs-search-row">
+              <div class="doc-fs-search-wrap">
+                <svg class="doc-fs-search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/></svg>
+                <input id="fs-search-input" class="doc-fs-search" placeholder="복선 검색" type="text">
+              </div>
+              <button id="fs-filter-btn" class="doc-fs-filter-btn" title="필터"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg></button>
+            </div>
+            <div id="doc-foreshadow-list" class="doc-foreshadow-list"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Memo View -->
+    <div id="view-memo" class="view">
+      <div class="memo-layout">
+        <div class="memo-sidebar" id="memo-sidebar">
+          <div id="memo-tab-bar" class="memo-tab-bar"></div>
+          <div class="memo-sidebar-header">
+            <button id="memo-add-btn" class="btn-icon" title="새 메모">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+              새 메모
+            </button>
+          </div>
+          <div id="memo-list" class="memo-list"></div>
+        </div>
+        <div class="memo-editor-wrap" id="memo-editor-wrap">
+          <div class="memo-empty-state" id="memo-empty-state">
+            <span>메모를 선택하거나 새 메모를 작성하세요</span>
+          </div>
+          <div id="memo-editor-area" class="memo-editor-area hidden">
+            <div class="memo-editor-topbar">
+              <span id="memo-editor-date" class="memo-editor-date"></span>
+              <div class="memo-block-wrap">
+                <button id="memo-block-btn" class="btn-icon memo-block-btn" title="블록 삽입">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+                </button>
+                <div id="memo-block-menu" class="memo-block-menu hidden">
+                  <button data-block="quote">
+                    <span class="memo-block-preview memo-block-preview-quote"></span>
+                    인용
+                  </button>
+                  <button data-block="callout">
+                    <span class="memo-block-preview memo-block-preview-callout"></span>
+                    콜아웃
+                  </button>
+                </div>
+              </div>
+              <button id="memo-delete-btn" class="btn-icon btn-danger-icon" title="삭제">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,4 13,4"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M6 7v5M10 7v5"/><rect x="3" y="4" width="10" height="10" rx="1"/></svg>
+              </button>
+            </div>
+            <div id="memo-content" class="memo-content" contenteditable="true" data-placeholder="메모를 입력하세요..."></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats View -->
+    <div id="view-stats" class="view">
+      <div class="view-header">
+        <h1>통계</h1>
+      </div>
+      <div class="stats-body" id="stats-body"></div>
+    </div>
+
+  </main>
+
+  <!-- Detail Panel -->
+  <aside id="detail-panel" class="detail-panel closed">
+    <div class="detail-header">
+      <button id="detail-close" class="detail-back-btn" title="닫기">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="10,3 5,8 10,13"/></svg>
+        <span id="detail-stage-label" class="detail-stage"></span>
+      </button>
+    </div>
+    <div class="detail-panel-body">
+      <div id="detail-title" class="detail-title" contenteditable="true" data-placeholder="장면 제목"></div>
+      <div class="detail-section">
+        <div class="detail-section-label">내용</div>
+        <div id="detail-content" class="detail-content" contenteditable="true" data-placeholder="장면 내용..."></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-label">문서</div>
+        <div id="detail-doc-link"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-label">등장인물</div>
+        <div id="detail-characters" class="detail-characters"></div>
+      </div>
+      <div class="detail-section detail-section-delete">
+        <button id="detail-delete" class="btn-danger">장면 삭제</button>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div id="modal" class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button id="modal-close" class="btn-icon">×</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+    <div class="modal-footer">
+      <button id="modal-cancel" class="btn-secondary">취소</button>
+      <button id="modal-confirm" class="btn-primary">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- Graph fullview popup -->
+<div id="graph-fullview-overlay" class="graph-fullview-overlay hidden">
+  <div class="graph-fullview-box">
+    <button id="graph-fullview-close" class="graph-fullview-close" title="닫기"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="14"/><line x1="14" y1="2" x2="2" y2="14"/></svg></button>
+    <svg id="char-graph-full" class="char-graph-full" viewBox="0 0 300 260"></svg>
+  </div>
+</div>
+
+<!-- Memo tab dropdown -->
+<div id="memo-tab-dropdown" class="plot-tab-dropdown hidden">
+  <button id="memo-tab-rename-btn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a2.12 2.12 0 0 1 3 3L5 15l-4 1 1-4Z"/></svg> 수정</button>
+  <button id="memo-tab-delete-btn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,4 13,4"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M6 7v5M10 7v5"/><rect x="3" y="4" width="10" height="10" rx="1"/></svg> 삭제</button>
+</div>
+
+<!-- Plot tab dropdown -->
+<div id="plot-tab-dropdown" class="plot-tab-dropdown hidden">
+  <button id="plot-tab-rename-btn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a2.12 2.12 0 0 1 3 3L5 15l-4 1 1-4Z"/></svg> 이름 수정</button>
+  <button id="plot-tab-delete-btn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,4 13,4"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M6 7v5M10 7v5"/><rect x="3" y="4" width="10" height="10" rx="1"/></svg> 삭제</button>
+</div>
+
+<!-- Search palette -->
+<div id="search-backdrop" class="search-backdrop hidden"></div>
+<div id="search-results" class="search-results hidden">
+  <div class="search-palette-input-row">
+    <span class="search-palette-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/></svg></span>
+    <input id="search-palette-input" class="search-palette-input" placeholder="검색...">
+    <button id="palette-clear-btn" class="palette-clear-btn hidden" title="검색어 지우기">×</button>
+  </div>
+  <div id="search-results-body" class="search-results-body"></div>
+  <div class="search-palette-footer">
+    <span class="search-hint"><kbd>↑↓</kbd> 이동</span>
+    <span class="search-hint"><kbd>↵</kbd> 열기</span>
+    <span class="search-hint"><kbd>esc</kbd> 닫기</span>
+  </div>
+</div>
+
+<div id="backlink-backdrop" class="backlink-backdrop hidden"></div>
+<div id="backlink-popup" class="backlink-popup hidden">
+  <div class="backlink-popup-header">
+    <span id="backlink-popup-title" class="backlink-popup-title">백링크</span>
+    <button id="backlink-popup-close" class="backlink-popup-close">×</button>
+  </div>
+  <div id="backlink-popup-list" class="backlink-popup-list"></div>
+</div>
+
+<button id="quick-memo-btn" class="quick-memo-btn" title="빠른 메모">
+  <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 1H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h7l4-4V2a1 1 0 0 0-1-1z"/><path d="M10 14v-3h3"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="9" x2="9" y2="9"/></svg>
+</button>
+<div id="quick-memo-popup" class="quick-memo-popup hidden">
+  <div class="quick-memo-header">
+    <span>빠른 메모</span>
+    <button id="quick-memo-save" class="quick-memo-save-btn">저장</button>
+  </div>
+  <div id="quick-memo-content" class="quick-memo-content" contenteditable="true" data-placeholder="메모를 입력하세요..."></div>
+</div>
+
+<div id="timer-panel" class="timer-panel hidden">
+  <div class="timer-panel-header">
+    <span class="timer-panel-title">⏱ 집필 타이머</span>
+    <button id="timer-panel-close" class="timer-panel-close">✕</button>
+  </div>
+  <div class="timer-display" id="timer-display">00:00:00</div>
+  <div class="timer-novel-name" id="timer-novel-name"></div>
+  <div class="timer-today" id="timer-today">오늘: 00:00:00</div>
+  <div class="timer-actions">
+    <button id="timer-start-btn" class="btn-primary timer-start-btn">시작</button>
+  </div>
+</div>
+
+<!-- Block handle dropdown -->
+<div id="block-handle-menu" class="block-handle-menu hidden">
+  <button data-action="hint"><span class="bhm-dot bhm-dot-hint"></span>복선 제시</button>
+  <button data-action="payoff"><span class="bhm-dot bhm-dot-payoff"></span>복선 회수</button>
+  <button data-action="status"><span class="bhm-dot bhm-dot-status"></span>상태창</button>
+  <button data-action="delete-block" class="bhm-delete">단락 삭제</button>
+</div>
+
+<!-- Payoff picker -->
+<div id="fs-payoff-picker" class="fs-payoff-picker hidden">
+  <div class="fs-picker-label">회수할 복선을 선택하세요</div>
+  <div id="fs-picker-list" class="fs-picker-list"></div>
+</div>
+
+<!-- Foreshadow modal -->
+<div id="fs-modal-overlay" class="fs-modal-overlay hidden">
+  <div class="fs-modal-box">
+    <div class="fs-modal-header">
+      <span id="fs-modal-title-label" class="fs-modal-title">복선 추가</span>
+      <div id="fs-modal-type-toggle" class="fs-modal-type-toggle hidden">
+        <button class="fs-type-btn active" data-type="new">새 복선</button>
+        <button class="fs-type-btn" data-type="existing">기존 복선</button>
+      </div>
+      <button id="fs-modal-close" class="btn-icon">×</button>
+    </div>
+    <div class="fs-modal-body">
+      <div id="fs-modal-new-fields">
+        <label class="fs-modal-label">복선 이름</label>
+        <input id="fs-modal-name" class="fs-modal-input" type="text" placeholder="이름을 입력하세요">
+        <label class="fs-modal-label">메모 <span class="fs-modal-optional">(선택)</span></label>
+        <textarea id="fs-modal-note-input" class="fs-modal-textarea" placeholder="이 복선에 대한 메모..."></textarea>
+      </div>
+      <div id="fs-modal-existing-fields" class="hidden">
+        <label class="fs-modal-label">복선 선택</label>
+        <select id="fs-modal-existing-select" class="fs-modal-select"></select>
+      </div>
+    </div>
+    <div class="fs-modal-footer">
+      <button id="fs-modal-cancel" class="btn-secondary">취소</button>
+      <button id="fs-modal-save" class="btn-primary">등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- Status history modal -->
+<div id="shm-overlay" class="shm-overlay hidden">
+  <div class="shm-modal">
+    <div class="shm-header">
+      <span id="shm-char-name" class="shm-title"></span>
+      <div class="shm-nav">
+        <button id="shm-prev" class="btn-icon shm-nav-btn">&#8249;</button>
+        <span id="shm-nav-label" class="shm-nav-label"></span>
+        <button id="shm-next" class="btn-icon shm-nav-btn">&#8250;</button>
+      </div>
+      <div class="shm-btn-group">
+        <button id="shm-reset" class="btn-icon shm-reset-btn" title="기준값으로 초기화"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7a5 5 0 1 0 1-3"/><polyline points="2,2 2,5 5,5"/></svg></button>
+        <button id="shm-del" class="btn-icon shm-del-btn" title="이 기록 삭제">🗑</button>
+        <button id="shm-close" class="btn-icon">×</button>
+      </div>
+    </div>
+    <div class="shm-body">
+      <div class="shm-col-wrap">
+        <div class="shm-col-title">
+          <div class="shm-col-title-row"><span id="shm-before-title">수정 전</span><button id="shm-restore" class="btn-icon shm-restore-btn" title="이 값으로 복원"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6A4.5 4.5 0 1 0 3 2.5"/><polyline points="1,1 1,3.5 3.5,3.5"/></svg></button></div>
+          <div id="shm-before-refs" class="shm-header-refs"></div>
+        </div>
+        <div id="shm-before" class="shm-col"></div>
+      </div>
+      <div class="shm-divider"></div>
+      <div class="shm-col-wrap">
+        <div class="shm-col-title">
+          <div class="shm-col-title-row"><span id="shm-after-title">수정 후</span></div>
+          <div id="shm-after-refs" class="shm-header-refs"></div>
+        </div>
+        <div id="shm-after" class="shm-col"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="Sortable.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

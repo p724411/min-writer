@@ -800,7 +800,7 @@ function makeSceneCard(scene, num = 0) {
     </div>
   `;
 
-  card.addEventListener('click', () => openDetail(scene.id));
+  card.addEventListener('click', () => { if (ui.sceneId === scene.id) closeDetail(); else openDetail(scene.id); });
   return card;
 }
 

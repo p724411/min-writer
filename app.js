@@ -2188,7 +2188,8 @@ function renderDocPlotScenes(sceneList) {
 
   sceneList.querySelectorAll('.doc-plot-scene-card').forEach(el => {
     el.addEventListener('click', () => {
-      openDetail(el.dataset.scid);
+      if (el.dataset.scid === ui.sceneId) { closeDetail(); }
+      else { openDetail(el.dataset.scid); }
       renderDocPlotScenes(sceneList);
     });
   });

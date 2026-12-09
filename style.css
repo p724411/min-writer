@@ -1557,7 +1557,7 @@ body {
 .spell-err { text-decoration: underline; text-decoration-style: double; text-decoration-color: #dc2626; text-underline-offset: 2px; }
 
 .doc-status-panel {
-  width: 270px;
+  width: 240px;
   flex-shrink: 0;
   min-height: 0;
   border-left: 1px solid var(--border);

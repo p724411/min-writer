@@ -2267,6 +2267,7 @@ body {
 /* Drag & Drop */
 .sortable-ghost { opacity: 0.35; }
 .sortable-drag { box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important; }
+.sortable-fallback { transition: none !important; }
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 5px; height: 5px; }

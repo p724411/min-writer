@@ -5721,20 +5721,17 @@ function renderCharSections(char) {
 
 function renderCharToc(char) {
   const toc = $('char-toc');
+  if (toc._sortable) { toc._sortable.destroy(); toc._sortable = null; }
   toc.innerHTML = '';
   (char.sections || []).forEach(section => {
-    const a = document.createElement('a');
+    const a = document.createElement('div');
     a.className = 'char-toc-item';
     a.textContent = section.title;
-    a.href = '#';
     a.dataset.sectionId = section.id;
-    a.addEventListener('click', e => {
-      e.preventDefault();
-      $(`section-${section.id}`)?.scrollIntoView({ behavior: 'smooth' });
-    });
+    a.addEventListener('click', () => $(`section-${section.id}`)?.scrollIntoView({ behavior: 'smooth' }));
     toc.appendChild(a);
   });
-  Sortable.create(toc, {
+  toc._sortable = Sortable.create(toc, {
     animation: 150,
     ghostClass: 'sortable-ghost',
     dragClass: 'sortable-drag',

@@ -751,7 +751,8 @@ body {
   margin-top: 6px;
   line-height: 1.6;
 }
-.kanban-act-btns { display: flex; gap: 2px; align-items: center; flex-shrink: 0; }
+.kanban-act-btns { display: flex; gap: 2px; align-items: center; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; }
+.kanban-act-header:hover .kanban-act-btns { opacity: 1; }
 .kanban-act-columns {
   display: flex;
   flex-direction: column;

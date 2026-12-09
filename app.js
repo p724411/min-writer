@@ -723,7 +723,7 @@ function createActElement(act) {
 
   const deleteBtn = document.createElement('button');
   deleteBtn.className = 'btn-icon kanban-act-delete';
-  deleteBtn.textContent = '−';
+  deleteBtn.textContent = '×';
   deleteBtn.title = '대분류 삭제';
   deleteBtn.addEventListener('click', () => deleteAct(act.id));
 
